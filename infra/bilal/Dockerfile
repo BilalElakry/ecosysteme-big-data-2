@@ -1,3 +1,4 @@
+
 FROM python:3.11-slim-bookworm
 
 ARG LAB_UID=1000
@@ -5,6 +6,7 @@ ARG LAB_GID=1000
 ARG SPARK_VERSION=3.5.8
 ARG HADOOP_VERSION=3.3.4
 ARG AWS_SDK_VERSION=1.12.262
+
 ENV JAVA_HOME=/opt/java SPARK_HOME=/opt/spark
 ENV PATH="/opt/spark/bin:${PATH}" \
     PYTHONPATH=/opt/spark/python:/opt/py4j.zip \
@@ -34,12 +36,17 @@ RUN set -eu; \
     curl -fSLO --retry 3 "$repo/org/apache/hadoop/hadoop-aws/$HADOOP_VERSION/hadoop-aws-$HADOOP_VERSION.jar"; \
     curl -fSLO --retry 3 "$repo/com/amazonaws/aws-java-sdk-bundle/$AWS_SDK_VERSION/aws-java-sdk-bundle-$AWS_SDK_VERSION.jar"
 
-RUN pip install --no-cache-dir jupyterlab==4.4.10 \
+RUN pip install --no-cache-dir \
+        jupyterlab==4.4.10 \
+        graphframes-py==0.12.3 \
+        numpy==1.26.4 \
     && groupadd -o -g "$LAB_GID" lab \
     && useradd -m -o -u "$LAB_UID" -g lab -s /bin/bash lab \
     && install -d -o lab -g lab /home/lab/spark-work /home/lab/notebooks
 
 COPY spark-defaults.conf /opt/spark/conf/spark-defaults.conf
+
 USER lab
 WORKDIR /home/lab
+
 ENTRYPOINT ["/usr/bin/tini", "--"]
